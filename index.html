@@ -1,0 +1,2263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Claude Design Sprint Simulator</title>
+  <style>
+    :root{
+      --bg:#0a0e17;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.12);
+      --stroke2: rgba(255,255,255,.18);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --muted2: rgba(255,255,255,.5);
+      --shadow: 0 18px 70px rgba(0,0,0,.55);
+      --accent1:#7c5cff;
+      --accent2:#29ffd6;
+      --accent3:#ff3d81;
+      --accent4:#ffd166;
+      --good:#29ffd6;
+      --warn:#ffd166;
+      --bad:#ff3d81;
+      --radius:18px;
+      --radius2:24px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(1000px 600px at 25% 15%, rgba(124,92,255,.22), transparent 60%),
+        radial-gradient(900px 600px at 80% 18%, rgba(41,255,214,.18), transparent 60%),
+        radial-gradient(900px 700px at 55% 90%, rgba(255,61,129,.14), transparent 65%),
+        var(--bg);
+      color:var(--text);
+      font-family:var(--sans);
+      overflow-x:hidden;
+    }
+
+    a{color:inherit}
+
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 16px 120px;
+    }
+
+    header{
+      display:flex;
+      flex-wrap:wrap;
+      gap:14px;
+      align-items:flex-end;
+      justify-content:space-between;
+      margin-bottom:18px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width: 260px;
+    }
+
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(41,255,214,.9));
+      box-shadow: 0 12px 30px rgba(124,92,255,.2), 0 10px 20px rgba(41,255,214,.14);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo:before{
+      content:"";
+      position:absolute; inset:-40%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 45%);
+      transform: rotate(20deg);
+      filter: blur(1px);
+    }
+
+    h1{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:.2px;
+      line-height: 1.2;
+    }
+
+    .subtitle{color:var(--muted); font-size: 13px; margin-top:2px}
+
+    .top-actions{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:flex-end;
+    }
+
+    .pill{
+      border: 1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex; gap:8px; align-items:center;
+      box-shadow: 0 10px 35px rgba(0,0,0,.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .btn{
+      cursor:pointer;
+      user-select:none;
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+      color:var(--text);
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      box-shadow: 0 14px 45px rgba(0,0,0,.35);
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .btn:hover{transform: translateY(-1px); border-color: var(--stroke2)}
+    .btn:active{transform: translateY(0px) scale(.99)}
+
+    .btn.primary{
+      border-color: rgba(124,92,255,.35);
+      background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(41,255,214,.18));
+    }
+
+    .btn.danger{
+      border-color: rgba(255,61,129,.35);
+      background: linear-gradient(135deg, rgba(255,61,129,.22), rgba(255,209,102,.1));
+    }
+
+    .btn .dot{
+      width:10px;height:10px;border-radius:999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.8), rgba(255,255,255,.2));
+      border: 1px solid rgba(255,255,255,.18);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+    }
+
+    .card{
+      border-radius: var(--radius2);
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .card .hd{
+      padding: 14px 14px 12px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .hd h2{margin:0; font-size: 14px; letter-spacing:.2px}
+    .hd .hint{color:var(--muted2); font-size: 12px}
+
+    .card .bd{padding: 14px}
+
+    .section{
+      margin-bottom: 14px;
+    }
+    .section:last-child{margin-bottom:0}
+
+    label{display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size: 12px; margin-bottom:8px}
+    label .val{color:var(--text); font-family: var(--mono); font-size: 12px}
+
+    input[type="range"]{width:100%}
+
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+
+    .field{
+      flex: 1 1 140px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.22);
+      padding: 10px 10px;
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .field .k{font-size: 11px; color:var(--muted2)}
+    .field .v{font-family:var(--mono); font-size:12px; margin-top:4px; color:var(--text)}
+
+    textarea{
+      width:100%;
+      min-height: 110px;
+      resize: vertical;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.26);
+      color: var(--text);
+      padding: 12px;
+      outline:none;
+      font-family: var(--sans);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    textarea:focus{border-color: rgba(124,92,255,.38); box-shadow: 0 0 0 3px rgba(124,92,255,.12), inset 0 1px 0 rgba(255,255,255,.06)}
+
+    .split{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .tokens{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 540px){
+      .tokens{grid-template-columns: 1fr}
+    }
+
+    .token{
+      padding: 10px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.22);
+    }
+
+    .token .k{font-size: 11px; color: var(--muted2); display:flex; justify-content:space-between; align-items:center; gap:10px}
+    .token .k .mini{font-family: var(--mono); font-size: 11px; color: var(--muted)}
+
+    .token input[type="color"]{
+      width: 38px;
+      height: 26px;
+      border:none;
+      background: transparent;
+      padding:0;
+      cursor:pointer;
+    }
+
+    .token input[type="number"], .token select{
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      outline:none;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .token select{font-family:var(--sans)}
+
+    .token input[type="number"]:focus, .token select:focus{border-color: rgba(41,255,214,.35); box-shadow: 0 0 0 3px rgba(41,255,214,.11)}
+
+    .canvas{
+      position:relative;
+      height: 720px;
+      min-height: 540px;
+    }
+
+    @media (max-width: 980px){
+      .canvas{height: 640px}
+    }
+
+    .canvasTop{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    }
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .seg{
+      display:flex;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      overflow:hidden;
+      background: rgba(0,0,0,.22);
+    }
+
+    .seg button{
+      border:none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 10px;
+      cursor:pointer;
+      font-size: 12px;
+    }
+
+    .seg button.active{
+      background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(41,255,214,.12));
+      color: var(--text);
+    }
+
+    .small{
+      font-size: 12px;
+      color:var(--muted);
+    }
+
+    .viewport{
+      position:relative;
+      height: 100%;
+      overflow:hidden;
+      background:
+        radial-gradient(900px 700px at 15% 15%, rgba(124,92,255,.12), transparent 60%),
+        radial-gradient(900px 700px at 88% 20%, rgba(41,255,214,.10), transparent 58%),
+        radial-gradient(900px 700px at 55% 88%, rgba(255,61,129,.08), transparent 60%),
+        rgba(0,0,0,.12);
+    }
+
+    .gridbg{
+      position:absolute; inset:0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity:.35;
+      transform-origin: 0 0;
+      pointer-events:none;
+    }
+
+    .stage{
+      position:absolute;
+      left:0; top:0;
+      transform-origin: 0 0;
+      width: 2400px;
+      height: 1400px;
+    }
+
+    .frame{
+      position:absolute;
+      width: 290px;
+      height: 590px;
+      border-radius: 26px;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);
+      overflow:hidden;
+    }
+
+    .frameHeader{
+      padding: 10px 12px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      color:var(--muted);
+      font-size: 12px;
+    }
+
+    .frameHeader .name{color:var(--text); font-weight:600}
+
+    .frameBody{
+      padding: 12px;
+      height: calc(100% - 44px);
+      overflow:auto;
+    }
+
+    .comp{
+      position:relative;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .comp:last-child{margin-bottom:0}
+
+    .comp .t{
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      font-size: 12px;
+      color:var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .badge{
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+    }
+
+    .handle{
+      width: 18px; height: 18px; border-radius: 6px;
+      border:1px solid rgba(255,255,255,.16);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), rgba(0,0,0,.25));
+      cursor: grab;
+    }
+
+    .comp .body{font-size: 12px; color: rgba(255,255,255,.86); line-height:1.35}
+
+    .comp.selected{
+      outline: 2px solid rgba(41,255,214,.45);
+      box-shadow: 0 0 0 4px rgba(41,255,214,.10), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .inspector{
+      position:absolute;
+      right: 14px;
+      top: 14px;
+      width: 310px;
+      max-width: calc(100% - 28px);
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(0,0,0,.40), rgba(0,0,0,.20));
+      box-shadow: 0 24px 80px rgba(0,0,0,.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow:hidden;
+      display:none;
+    }
+
+    .inspector.open{display:block}
+
+    .inspector .ihd{
+      padding: 12px 12px;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+
+    .inspector .ihd .title{
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .iconbtn{
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-size: 12px;
+    }
+
+    .inspector .ibd{padding: 12px}
+
+    .insrow{display:grid; grid-template-columns: 1fr 1fr; gap: 10px}
+
+    .insfield{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .insfield .k{font-size: 11px; color: var(--muted2)}
+    .insfield input, .insfield select{
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+      outline:none;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .insfield input:focus, .insfield select:focus{border-color: rgba(124,92,255,.45); box-shadow: 0 0 0 3px rgba(124,92,255,.12)}
+
+    .kbd{
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.30);
+      color: var(--text);
+    }
+
+    .toast{
+      position:fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.50);
+      color: rgba(255,255,255,.92);
+      padding: 10px 12px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.5);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display:none;
+      max-width: min(720px, calc(100% - 24px));
+      font-size: 13px;
+    }
+    .toast.show{display:block}
+
+    .modal{
+      position:fixed; inset:0;
+      display:none;
+      background: rgba(0,0,0,.62);
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 20;
+    }
+
+    .modal.open{display:flex}
+
+    .modal .dialog{
+      width: min(920px, 100%);
+      max-height: min(90vh, 940px);
+      overflow:auto;
+      border-radius: 26px;
+      border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(15,20,35,.92), rgba(10,14,23,.86));
+      box-shadow: 0 34px 120px rgba(0,0,0,.65);
+    }
+
+    .dialog .dhd{
+      padding: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+
+    .dialog .dhd .title{font-size: 14px; font-weight:650}
+
+    .dialog .dbd{padding: 14px}
+
+    pre{
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 12px;
+      color: rgba(255,255,255,.90);
+      font-size: 12px;
+      line-height: 1.35;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .mono{font-family: var(--mono)}
+
+    .timeline{
+      display:flex;
+      gap:10px;
+      overflow:auto;
+      padding-bottom: 6px;
+    }
+
+    .chip{
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: rgba(0,0,0,.22);
+      color: var(--muted);
+      cursor:pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      transition: border-color .12s ease, transform .12s ease;
+    }
+
+    .chip:hover{border-color: rgba(255,255,255,.18); transform: translateY(-1px)}
+
+    .chip.active{
+      color: var(--text);
+      border-color: rgba(41,255,214,.35);
+      background: linear-gradient(135deg, rgba(41,255,214,.16), rgba(124,92,255,.12));
+    }
+
+    .scorebar{
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.22);
+      overflow:hidden;
+    }
+
+    .scorebar > div{
+      height:100%;
+      width: 50%;
+      background: linear-gradient(90deg, var(--accent2), var(--accent1));
+    }
+
+    .minirow{display:flex; justify-content:space-between; gap:10px; align-items:center; margin-top:8px}
+
+    .muted{color:var(--muted)}
+    .tiny{font-size:11px; color: var(--muted2)}
+
+    .kbdhelp{
+      display:flex; gap:8px; flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footer{
+      margin-top: 18px;
+      color: var(--muted2);
+      font-size: 12px;
+    }
+
+    /* range styling */
+    input[type=range]{
+      -webkit-appearance: none;
+      appearance: none;
+      height: 22px;
+      background: transparent;
+      margin: 0;
+    }
+
+    input[type=range]::-webkit-slider-runnable-track{
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+
+    input[type=range]::-webkit-slider-thumb{
+      -webkit-appearance: none;
+      appearance:none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.20);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.85), rgba(255,255,255,.35));
+      box-shadow: 0 10px 25px rgba(0,0,0,.40);
+    }
+
+    input[type=range]:focus{outline:none}
+
+    .sr{position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Claude Design Sprint Simulator</h1>
+          <div class="subtitle">A playful, offline prototype playground inspired by Claude Design. No network calls; everything runs in your browser.</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="pill" title="Trend source">
+          <span class="dot" style="background:linear-gradient(135deg,var(--accent1),var(--accent2))"></span>
+          <span>Trend:</span>
+          <a href="https://www.anthropic.com/news/claude-design-anthropic-labs" target="_blank" rel="noreferrer">Claude Design (Anthropic)</a>
+        </div>
+        <button class="btn" id="btnHelp" title="Open help"><span class="dot"></span><span>Help</span><span class="kbd">?</span></button>
+        <button class="btn" id="btnExport" title="Export state"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent4))"></span><span>Export</span></button>
+        <button class="btn" id="btnImport" title="Import state"><span class="dot" style="background:linear-gradient(135deg,var(--accent4),var(--accent3))"></span><span>Import</span></button>
+        <button class="btn danger" id="btnReset" title="Reset"><span class="dot" style="background:linear-gradient(135deg,var(--accent3),var(--accent1))"></span><span>Reset</span></button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card" id="left">
+        <div class="hd">
+          <h2>Design Brief</h2>
+          <div class="hint">Tune the knobs. Generate screens.</div>
+        </div>
+        <div class="bd">
+          <div class="section">
+            <label for="brief">Product brief <span class="val"><span id="briefChars">0</span> chars</span></label>
+            <textarea id="brief" placeholder="Example: A minimal habit tracker for busy parents. It should feel calm, quick, and encouraging. Include a streak view, gentle reminders, and an insights screen."></textarea>
+          </div>
+
+          <div class="section">
+            <div class="row">
+              <div class="field">
+                <div class="k">Mode</div>
+                <div class="v" id="modeLabel">Concept</div>
+              </div>
+              <div class="field">
+                <div class="k">Screens</div>
+                <div class="v"><span id="screenCount">3</span> generated</div>
+              </div>
+              <div class="field">
+                <div class="k">Local versions</div>
+                <div class="v"><span id="snapCount">0</span> snapshots</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <label for="sClarity">Clarity <span class="val" id="vClarity">70</span></label>
+            <input id="sClarity" type="range" min="0" max="100" value="70" />
+            <div class="minirow"><span class="tiny">Labeling, hierarchy, fewer surprises</span><span class="tiny">More exploratory</span></div>
+          </div>
+
+          <div class="section">
+            <label for="sDelight">Delight <span class="val" id="vDelight">55</span></label>
+            <input id="sDelight" type="range" min="0" max="100" value="55" />
+            <div class="minirow"><span class="tiny">Serious, utilitarian</span><span class="tiny">Playful, expressive</span></div>
+          </div>
+
+          <div class="section">
+            <label for="sDensity">Information density <span class="val" id="vDensity">45</span></label>
+            <input id="sDensity" type="range" min="0" max="100" value="45" />
+            <div class="minirow"><span class="tiny">Lots of breathing room</span><span class="tiny">Compact, data-heavy</span></div>
+          </div>
+
+          <div class="section">
+            <label for="sRisk">Novelty vs. risk <span class="val" id="vRisk">40</span></label>
+            <input id="sRisk" type="range" min="0" max="100" value="40" />
+            <div class="minirow"><span class="tiny">Safe patterns</span><span class="tiny">Experimental interaction</span></div>
+          </div>
+
+          <div class="section">
+            <div class="row">
+              <button class="btn primary" id="btnGenerate"><span class="dot" style="background:linear-gradient(135deg,var(--accent1),var(--accent2))"></span><span>Generate Screens</span><span class="kbd">G</span></button>
+              <button class="btn" id="btnSnapshot"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent4))"></span><span>Snapshot</span><span class="kbd">S</span></button>
+              <button class="btn" id="btnShare"><span class="dot" style="background:linear-gradient(135deg,var(--accent4),var(--accent3))"></span><span>Share Link</span></button>
+            </div>
+            <div class="footer">Tip: drag components by the small handle. Click a component to edit. Drag frames to re-arrange. Pan/zoom on the canvas.</div>
+          </div>
+
+          <div class="section">
+            <div class="hd" style="padding:0 0 10px; border:0;">
+              <h2>Style Tokens</h2>
+              <div class="hint">Instantly updates the prototype.</div>
+            </div>
+            <div class="tokens">
+              <div class="token">
+                <div class="k">Accent <span class="mini" id="tAccentHex">#7c5cff</span><input id="tAccent" type="color" value="#7c5cff" aria-label="Accent color"></div>
+                <select id="tAccentMode">
+                  <option value="duo">Duo gradient</option>
+                  <option value="mono">Monochrome accent</option>
+                  <option value="tri">Triad</option>
+                </select>
+              </div>
+              <div class="token">
+                <div class="k">Radius <span class="mini" id="tRadiusVal">18</span></div>
+                <input id="tRadius" type="number" min="8" max="40" value="18" />
+              </div>
+              <div class="token">
+                <div class="k">Type scale <span class="mini" id="tTypeVal">1.00</span></div>
+                <input id="tType" type="number" min="0.85" max="1.25" step="0.01" value="1.00" />
+              </div>
+              <div class="token">
+                <div class="k">Elevation <span class="mini" id="tElevVal">0.55</span></div>
+                <input id="tElev" type="number" min="0.2" max="0.9" step="0.01" value="0.55" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="hd" style="padding:0 0 10px; border:0;">
+              <h2>Iteration Timeline</h2>
+              <div class="hint">Compare snapshots quickly.</div>
+            </div>
+            <div class="timeline" id="timeline"></div>
+          </div>
+
+          <div class="section">
+            <div class="kbdhelp">
+              <span class="kbd">G</span> generate
+              <span class="kbd">S</span> snapshot
+              <span class="kbd">Del</span> delete selection
+              <span class="kbd">Esc</span> close
+              <span class="kbd">/</span> focus brief
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="right">
+        <div class="canvasTop">
+          <div class="toolbar">
+            <div class="seg" role="tablist" aria-label="Mode">
+              <button id="modeConcept" class="active" data-mode="concept">Concept</button>
+              <button id="modeCritique" data-mode="critique">Critique</button>
+              <button id="modePolish" data-mode="polish">Polish</button>
+            </div>
+            <button class="btn" id="btnAdd"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent1))"></span><span>Add Component</span></button>
+            <button class="btn" id="btnAutoLayout"><span class="dot" style="background:linear-gradient(135deg,var(--accent4),var(--accent2))"></span><span>Auto Layout</span></button>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end">
+            <div class="small"><span class="muted">Zoom</span> <span class="mono" id="zoomLabel">100%</span></div>
+            <div class="seg" aria-label="Zoom controls">
+              <button id="zoomOut">-</button>
+              <button id="zoomReset">100%</button>
+              <button id="zoomIn">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas" id="canvas">
+          <div class="viewport" id="viewport">
+            <div class="gridbg" id="gridbg"></div>
+            <div class="stage" id="stage"></div>
+          </div>
+
+          <div class="inspector" id="inspector" aria-live="polite">
+            <div class="ihd">
+              <div class="title">Inspector</div>
+              <button class="iconbtn" id="btnCloseInspector">Close</button>
+            </div>
+            <div class="ibd">
+              <div class="tiny" style="margin-bottom:10px">Selected: <span id="selLabel" class="mono">none</span></div>
+              <div class="insrow">
+                <div class="insfield">
+                  <div class="k">Title</div>
+                  <input id="insTitle" placeholder="Component title" />
+                </div>
+                <div class="insfield">
+                  <div class="k">Kind</div>
+                  <select id="insKind">
+                    <option value="hero">Hero</option>
+                    <option value="list">List</option>
+                    <option value="chart">Mini chart</option>
+                    <option value="form">Form</option>
+                    <option value="cta">CTA</option>
+                    <option value="note">Note</option>
+                  </select>
+                </div>
+                <div class="insfield" style="grid-column:1 / span 2">
+                  <div class="k">Body</div>
+                  <input id="insBody" placeholder="Short description" />
+                </div>
+                <div class="insfield">
+                  <div class="k">Priority</div>
+                  <select id="insPri">
+                    <option value="P0">P0</option>
+                    <option value="P1">P1</option>
+                    <option value="P2">P2</option>
+                  </select>
+                </div>
+                <div class="insfield">
+                  <div class="k">Confidence</div>
+                  <input id="insConf" type="number" min="0" max="100" step="1" />
+                </div>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <button class="btn" id="btnDuplicate"><span class="dot" style="background:linear-gradient(135deg,var(--accent1),var(--accent4))"></span><span>Duplicate</span></button>
+                <button class="btn danger" id="btnDelete"><span class="dot" style="background:linear-gradient(135deg,var(--accent3),var(--accent4))"></span><span>Delete</span></button>
+              </div>
+              <div class="tiny" style="margin-top:10px">Drag handles reorder inside a frame. Drag frames to reposition. Use auto-layout to tidy.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal" id="modal">
+    <div class="dialog">
+      <div class="dhd">
+        <div class="title" id="modalTitle">Dialog</div>
+        <button class="iconbtn" id="modalClose">Close</button>
+      </div>
+      <div class="dbd" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Claude Design Sprint Simulator
+    // Runs entirely offline; produces synthetic UI screens based on a brief + tuning knobs.
+
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    const state = {
+      mode: 'concept',
+      brief: '',
+      knobs: { clarity:70, delight:55, density:45, risk:40 },
+      tokens: { accent:'#7c5cff', accentMode:'duo', radius:18, type:1.00, elev:0.55 },
+      view: { zoom: 1, panX: 40, panY: 40 },
+      nextId: 1,
+      selected: null,
+      frames: [],
+      snapshots: []
+    };
+
+    // ---------- Utilities ----------
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+    function lerp(a,b,t){ return a + (b-a)*t; }
+    function fmtPct(n){ return Math.round(n*100) + '%'; }
+    function uid(prefix='id'){
+      state.nextId += 1;
+      return `${prefix}_${Date.now().toString(36)}_${state.nextId}`;
+    }
+
+    function hashToObj(){
+      try{
+        if(!location.hash || location.hash.length < 2) return null;
+        const raw = decodeURIComponent(location.hash.slice(1));
+        const json = atob(raw);
+        return JSON.parse(json);
+      }catch(err){
+        return null;
+      }
+    }
+
+    function objToHash(obj){
+      const json = JSON.stringify(obj);
+      const raw = btoa(json);
+      return '#' + encodeURIComponent(raw);
+    }
+
+    function deepClone(obj){
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function nowLabel(){
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      const ss = String(d.getSeconds()).padStart(2,'0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function toast(msg){
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(()=>el.classList.remove('show'), 2600);
+    }
+
+    function openModal(title, html){
+      $('#modalTitle').textContent = title;
+      const body = $('#modalBody');
+      body.innerHTML = '';
+      if(typeof html === 'string'){
+        body.innerHTML = html;
+      }else{
+        body.appendChild(html);
+      }
+      $('#modal').classList.add('open');
+    }
+
+    function closeModal(){
+      $('#modal').classList.remove('open');
+    }
+
+    function safeText(s){
+      return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    }
+
+    // ---------- Token -> CSS ----------
+    function computeAccentPalette(baseHex){
+      // lightweight hex->hsl conversions for palette variants
+      const rgb = hexToRgb(baseHex);
+      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+
+      const h1 = hsl.h;
+      const h2 = (h1 + 150) % 360;
+      const h3 = (h1 + 310) % 360;
+
+      const a = hslToHex(h1, clamp(hsl.s*1.0, 0, 1), clamp(lerp(hsl.l, .58, .30), 0, 1));
+      const b = hslToHex(h2, clamp(hsl.s*0.95, 0, 1), clamp(lerp(hsl.l, .56, .35), 0, 1));
+      const c = hslToHex(h3, clamp(hsl.s*0.95, 0, 1), clamp(lerp(hsl.l, .54, .35), 0, 1));
+
+      return { a, b, c };
+    }
+
+    function applyTokens(){
+      const root = document.documentElement;
+      const { accent, accentMode, radius, type, elev } = state.tokens;
+      const pal = computeAccentPalette(accent);
+
+      root.style.setProperty('--accent1', pal.a);
+      root.style.setProperty('--accent2', (accentMode==='mono') ? pal.a : pal.b);
+      root.style.setProperty('--accent3', (accentMode==='tri') ? pal.c : '#ff3d81');
+      root.style.setProperty('--radius', radius + 'px');
+      root.style.setProperty('--shadow', `0 18px 70px rgba(0,0,0,${elev})`);
+
+      // type scale affects base sizes by scaling the wrapper
+      document.body.style.fontSize = (16 * type) + 'px';
+
+      $('#tAccentHex').textContent = accent.toLowerCase();
+      $('#tRadiusVal').textContent = String(radius);
+      $('#tTypeVal').textContent = type.toFixed(2);
+      $('#tElevVal').textContent = elev.toFixed(2);
+
+      // update logo gradient
+      $('.logo').style.background = `linear-gradient(135deg, ${pal.a}, ${pal.b})`;
+    }
+
+    // ---------- Color helpers ----------
+    function hexToRgb(hex){
+      const h = hex.replace('#','').trim();
+      const full = (h.length===3) ? h.split('').map(ch=>ch+ch).join('') : h;
+      const n = parseInt(full,16);
+      return { r:(n>>16)&255, g:(n>>8)&255, b:n&255 };
+    }
+
+    function rgbToHsl(r,g,b){
+      r/=255; g/=255; b/=255;
+      const max = Math.max(r,g,b), min = Math.min(r,g,b);
+      let h=0, s=0;
+      const l = (max+min)/2;
+      const d = max-min;
+      if(d !== 0){
+        s = d / (1 - Math.abs(2*l - 1));
+        switch(max){
+          case r: h = 60 * (((g-b)/d) % 6); break;
+          case g: h = 60 * (((b-r)/d) + 2); break;
+          case b: h = 60 * (((r-g)/d) + 4); break;
+        }
+      }
+      if(h < 0) h += 360;
+      return { h, s, l };
+    }
+
+    function hslToRgb(h,s,l){
+      const c = (1 - Math.abs(2*l - 1)) * s;
+      const x = c * (1 - Math.abs(((h/60) % 2) - 1));
+      const m = l - c/2;
+      let r=0,g=0,b=0;
+      if(0<=h && h<60){ r=c; g=x; b=0; }
+      else if(60<=h && h<120){ r=x; g=c; b=0; }
+      else if(120<=h && h<180){ r=0; g=c; b=x; }
+      else if(180<=h && h<240){ r=0; g=x; b=c; }
+      else if(240<=h && h<300){ r=x; g=0; b=c; }
+      else { r=c; g=0; b=x; }
+      return { r: Math.round((r+m)*255), g: Math.round((g+m)*255), b: Math.round((b+m)*255) };
+    }
+
+    function toHex(n){ return n.toString(16).padStart(2,'0'); }
+
+    function hslToHex(h,s,l){
+      const rgb = hslToRgb(h,s,l);
+      return '#' + toHex(rgb.r) + toHex(rgb.g) + toHex(rgb.b);
+    }
+
+    // ---------- Synthetic design engine ----------
+    function normalizeBrief(text){
+      const t = (text||'').trim();
+      if(t.length === 0) return { topic:'Product', audience:'people', vibe:'calm', goals:['get started'], nouns:[] };
+
+      const words = t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+      const nounish = words.filter(w => w.length>3 && !STOP.has(w)).slice(0, 18);
+      const topic = pickBestTopic(nounish) || 'Product';
+
+      const vibe = inferVibe(words);
+      const audience = inferAudience(words);
+      const goals = inferGoals(words);
+      return { topic, audience, vibe, goals, nouns: nounish };
+    }
+
+    const STOP = new Set([
+      'with','that','this','from','your','have','will','should','feel','make','into','over','when','then','than','also','more','less','very','just','like','want','include','needs','need','must','can','for','and','the','a','an','to','of','in','on','at','by','it','is','are','as','be','or','not','no'
+    ]);
+
+    function pickBestTopic(words){
+      const candidates = ['tracker','planner','budget','journal','coach','studio','inbox','dashboard','calendar','timer','notes','recipes','workout','meditation','finance','travel','reading','learning','music','photo','garden','pet','sleep','focus','meal','hike','language','project'];
+      for(const c of candidates){
+        if(words.includes(c)) return c[0].toUpperCase() + c.slice(1);
+      }
+      if(words.length>0) return words[0][0].toUpperCase()+words[0].slice(1);
+      return null;
+    }
+
+    function inferVibe(words){
+      const calm = ['calm','gentle','quiet','minimal','minimalist','soft','simple','clean'];
+      const bold = ['bold','loud','vibrant','energetic','fun','playful'];
+      const pro = ['professional','serious','business','enterprise'];
+      if(words.some(w=>bold.includes(w))) return 'playful';
+      if(words.some(w=>pro.includes(w))) return 'professional';
+      if(words.some(w=>calm.includes(w))) return 'calm';
+      return 'balanced';
+    }
+
+    function inferAudience(words){
+      const map = [
+        ['students','students'],
+        ['parents','parents'],
+        ['designers','designers'],
+        ['developers','developers'],
+        ['teachers','teachers'],
+        ['teams','teams'],
+        ['freelancers','freelancers']
+      ];
+      for(const [k,v] of map){
+        if(words.includes(k)) return v;
+      }
+      return 'people';
+    }
+
+    function inferGoals(words){
+      const goals = [];
+      if(words.includes('reminder') || words.includes('reminders')) goals.push('stay on track');
+      if(words.includes('insights') || words.includes('analytics')) goals.push('see progress');
+      if(words.includes('streak') || words.includes('streaks')) goals.push('maintain momentum');
+      if(words.includes('quick') || words.includes('fast')) goals.push('finish in seconds');
+      if(words.includes('share') || words.includes('sharing')) goals.push('share with others');
+      if(goals.length===0) goals.push('get started');
+      return goals.slice(0,4);
+    }
+
+    function craftScreenPlan(meta){
+      const { clarity, delight, density, risk } = state.knobs;
+      const base = [
+        { name:'Home', role:'overview' },
+        { name:'Details', role:'deep dive' },
+        { name:'Insights', role:'analytics' },
+        { name:'Settings', role:'preferences' }
+      ];
+
+      const count = (density > 70) ? 4 : (density > 35 ? 3 : 2);
+      const screens = base.slice(0, count);
+
+      // risk adds an experimental screen
+      if(risk > 72){
+        screens.push({ name:'Magic', role:'experimental' });
+      }
+
+      // delight adjusts naming
+      if(delight > 70){
+        for(const s of screens){
+          if(s.name==='Home') s.name = 'Today';
+          if(s.name==='Details') s.name = 'Flow';
+        }
+      }
+
+      // clarity reduces ambiguity
+      if(clarity > 80){
+        for(const s of screens){
+          if(s.role==='experimental') s.name = 'Try it';
+        }
+      }
+
+      return screens;
+    }
+
+    function generateFrame(x,y,title){
+      return {
+        id: uid('frame'),
+        x, y,
+        w: 290,
+        h: 590,
+        title,
+        comps: []
+      };
+    }
+
+    function generateComponent(kind, meta){
+      const { clarity, delight, density, risk } = state.knobs;
+      const baseConf = clamp(Math.round(lerp(55, 90, clarity/100) - lerp(0, 20, risk/100)), 20, 95);
+
+      const pri = (kind==='hero' || kind==='cta') ? 'P0' : (kind==='chart' ? 'P1' : 'P2');
+      const confJitter = Math.round((Math.random()*10) - 5);
+      const conf = clamp(baseConf + confJitter, 10, 99);
+
+      let title = '';
+      let body = '';
+      if(kind==='hero'){
+        title = `${meta.topic} for ${meta.audience}`;
+        body = (delight>65) ? `A ${meta.vibe} experience that helps you ${meta.goals[0]}.` : `Start quickly. Track the essentials. Stay consistent.`;
+      }else if(kind==='list'){
+        title = (density>60) ? 'Queue' : 'Next up';
+        body = (density>60) ? 'Compact list with filters, status chips, and bulk actions.' : 'A simple list of items with one-tap completion.';
+      }else if(kind==='chart'){
+        title = (meta.goals.includes('see progress') ? 'Progress' : 'Pulse');
+        body = 'A tiny trend chart showing momentum and recent changes.';
+      }else if(kind==='form'){
+        title = (clarity>70) ? 'Add item' : 'Capture';
+        body = (risk>70) ? 'A conversational input with smart suggestions.' : 'A short form with sensible defaults.';
+      }else if(kind==='cta'){
+        title = (delight>70) ? 'Celebrate' : 'Upgrade';
+        body = (delight>70) ? 'Micro-interaction reward + next best action.' : 'Clear CTA: do the important thing now.';
+      }else{
+        title = 'Note';
+        body = (risk>65) ? 'An experimental affordance or contextual tip.' : 'A short helper message.';
+      }
+
+      // add noun hints
+      if(meta.nouns.length>3 && Math.random() < 0.6){
+        const n = meta.nouns[Math.floor(Math.random()*meta.nouns.length)];
+        body = body.replace(/\.$/,'') + ` (mentions: ${n})`;
+      }
+
+      return {
+        id: uid('comp'),
+        kind,
+        title,
+        body,
+        pri,
+        conf,
+        orderKey: Date.now() + Math.random(),
+      };
+    }
+
+    function planComponentsForScreen(role, meta){
+      const { density, risk } = state.knobs;
+      const comps = [];
+
+      comps.push(generateComponent('hero', meta));
+
+      if(role==='overview'){
+        comps.push(generateComponent('cta', meta));
+        comps.push(generateComponent('list', meta));
+        if(density > 35) comps.push(generateComponent('chart', meta));
+        if(risk > 75) comps.push(generateComponent('note', meta));
+      }
+
+      if(role==='deep dive'){
+        comps.push(generateComponent('list', meta));
+        comps.push(generateComponent('form', meta));
+        if(density > 55) comps.push(generateComponent('note', meta));
+      }
+
+      if(role==='analytics'){
+        comps.push(generateComponent('chart', meta));
+        comps.push(generateComponent('list', meta));
+        if(density > 65) comps.push(generateComponent('chart', meta));
+      }
+
+      if(role==='preferences'){
+        comps.push(generateComponent('form', meta));
+        comps.push(generateComponent('note', meta));
+      }
+
+      if(role==='experimental'){
+        comps.push(generateComponent('note', meta));
+        comps.push(generateComponent('form', meta));
+        comps.push(generateComponent('cta', meta));
+      }
+
+      // density trims
+      const max = (density > 70) ? 7 : (density > 40 ? 5 : 4);
+      return comps.slice(0, max);
+    }
+
+    // ---------- Rendering ----------
+    function render(){
+      renderLeftMeta();
+      applyTokens();
+      renderFrames();
+      renderTimeline();
+      renderInspector();
+      renderViewTransform();
+    }
+
+    function renderLeftMeta(){
+      $('#briefChars').textContent = String((state.brief||'').length);
+      const label = state.mode[0].toUpperCase() + state.mode.slice(1);
+      $('#modeLabel').textContent = label;
+      $('#screenCount').textContent = String(state.frames.length);
+      $('#snapCount').textContent = String(state.snapshots.length);
+      $('#vClarity').textContent = String(state.knobs.clarity);
+      $('#vDelight').textContent = String(state.knobs.delight);
+      $('#vDensity').textContent = String(state.knobs.density);
+      $('#vRisk').textContent = String(state.knobs.risk);
+
+      // mode tabs
+      $$('#right .seg button').forEach(b=>b.classList.toggle('active', b.dataset.mode === state.mode));
+    }
+
+    function renderFrames(){
+      const stage = $('#stage');
+      stage.innerHTML = '';
+
+      for(const f of state.frames){
+        const el = document.createElement('div');
+        el.className = 'frame';
+        el.dataset.id = f.id;
+        el.style.left = f.x + 'px';
+        el.style.top = f.y + 'px';
+        el.style.width = f.w + 'px';
+        el.style.height = f.h + 'px';
+
+        el.innerHTML = `
+          <div class="frameHeader">
+            <div class="name">${safeText(f.title)}</div>
+            <div class="tiny">${safeText(state.mode)}</div>
+          </div>
+          <div class="frameBody"></div>
+        `;
+
+        const body = $('.frameBody', el);
+        const compsSorted = [...f.comps].sort((a,b)=>a.orderKey - b.orderKey);
+
+        for(const c of compsSorted){
+          const cel = document.createElement('div');
+          cel.className = 'comp' + (state.selected && state.selected.type==='comp' && state.selected.id===c.id ? ' selected' : '');
+          cel.dataset.id = c.id;
+          cel.dataset.frame = f.id;
+
+          const badge = `${c.pri} · ${c.conf}%`;
+          cel.innerHTML = `
+            <div class="t">
+              <div style="display:flex; gap:10px; align-items:center">
+                <div class="handle" title="Drag to reorder" aria-label="Drag handle"></div>
+                <div>${safeText(c.title)}</div>
+              </div>
+              <div class="badge">${safeText(badge)}</div>
+            </div>
+            <div class="body">${renderComponentBody(c)}</div>
+          `;
+
+          body.appendChild(cel);
+        }
+
+        stage.appendChild(el);
+      }
+
+      // selection outline for frame
+      $$('.frame').forEach(fr=>{
+        const id = fr.dataset.id;
+        const sel = state.selected && state.selected.type==='frame' && state.selected.id===id;
+        fr.style.outline = sel ? '2px solid rgba(124,92,255,.55)' : 'none';
+        fr.style.boxShadow = sel ? '0 0 0 4px rgba(124,92,255,.12), 0 28px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10)' : '';
+      });
+    }
+
+    function renderComponentBody(c){
+      const { density, delight } = state.knobs;
+      const pal = computeAccentPalette(state.tokens.accent);
+      if(c.kind==='chart'){
+        const points = synthChartPoints(c.conf);
+        const svg = miniSpark(points, pal.a, pal.b);
+        const label = (density>55) ? `${c.body} (weekly)` : c.body;
+        return `
+          <div style="display:flex; gap:10px; align-items:center; justify-content:space-between">
+            <div style="flex:1">${safeText(label)}</div>
+            <div style="width:86px; height:34px">${svg}</div>
+          </div>
+        `;
+      }
+      if(c.kind==='cta'){
+        const tone = (delight>70) ? 'Reward' : 'Action';
+        const fill = `linear-gradient(135deg, ${pal.a}, ${pal.b})`;
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+            <div>${safeText(c.body)}</div>
+            <div class="badge" style="border-color: rgba(255,255,255,.16); background: ${fill}; color:#0a0e17; font-weight:700">${tone}</div>
+          </div>
+        `;
+      }
+      if(c.kind==='form'){
+        return `
+          <div style="display:grid; grid-template-columns: 1fr; gap:8px">
+            <div class="tiny">${safeText(c.body)}</div>
+            <div style="display:flex; gap:8px">
+              <div style="flex:1; border:1px solid rgba(255,255,255,.12); background:rgba(0,0,0,.22); border-radius:12px; padding:8px; color:rgba(255,255,255,.7)">Placeholder…</div>
+              <div class="badge" style="background:rgba(255,255,255,.06)">Submit</div>
+            </div>
+          </div>
+        `;
+      }
+      if(c.kind==='hero'){
+        const q = qualityScore();
+        const bar = Math.round(q);
+        return `
+          <div style="display:grid; gap:8px">
+            <div>${safeText(c.body)}</div>
+            <div class="scorebar" title="Synthetic quality score">
+              <div style="width:${bar}%"></div>
+            </div>
+            <div class="tiny">Quality score: <span class="mono">${bar}/100</span></div>
+          </div>
+        `;
+      }
+      return safeText(c.body);
+    }
+
+    function synthChartPoints(seed){
+      const pts = [];
+      let v = clamp(seed/100, 0.2, 0.9);
+      for(let i=0;i<12;i++){
+        const jitter = (Math.random()*0.18 - 0.09);
+        v = clamp(v + jitter, 0.06, 0.98);
+        pts.push(v);
+      }
+      return pts;
+    }
+
+    function miniSpark(points, c1, c2){
+      const w=86, h=34, pad=3;
+      const xs = points.map((p,i)=> pad + (i*(w-2*pad)/(points.length-1)));
+      const ys = points.map(p => pad + (1-p)*(h-2*pad));
+      let d = `M ${xs[0].toFixed(2)} ${ys[0].toFixed(2)}`;
+      for(let i=1;i<points.length;i++) d += ` L ${xs[i].toFixed(2)} ${ys[i].toFixed(2)}`;
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="${c1}"/>
+              <stop offset="1" stop-color="${c2}"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <path d="${d}" fill="none" stroke="url(#g)" stroke-width="2.2" filter="url(#glow)" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function qualityScore(){
+      const { clarity, delight, density, risk } = state.knobs;
+      // synthetic scoring with tradeoffs
+      const base = 55;
+      const c = lerp(0, 22, clarity/100);
+      const d = lerp(0, 14, delight/100);
+      const den = -Math.abs(density-50) * 0.22;
+      const r = -Math.max(0, risk-70) * 0.35;
+      const modeAdj = (state.mode==='critique') ? -8 : (state.mode==='polish' ? 6 : 0);
+      const score = clamp(base + c + d + den + r + modeAdj, 0, 100);
+      return score;
+    }
+
+    function renderInspector(){
+      const ins = $('#inspector');
+      const sel = state.selected;
+      if(!sel || sel.type!=='comp'){
+        ins.classList.remove('open');
+        return;
+      }
+      ins.classList.add('open');
+      const { frameId, id } = sel;
+      const comp = findComp(frameId, id);
+      if(!comp) return;
+
+      $('#selLabel').textContent = comp.id;
+      $('#insTitle').value = comp.title;
+      $('#insBody').value = comp.body;
+      $('#insKind').value = comp.kind;
+      $('#insPri').value = comp.pri;
+      $('#insConf').value = comp.conf;
+    }
+
+    function renderTimeline(){
+      const tl = $('#timeline');
+      tl.innerHTML = '';
+
+      const items = state.snapshots.slice().sort((a,b)=>b.ts - a.ts).slice(0, 14);
+      for(const s of items){
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (s.id === (state._activeSnap||null) ? ' active' : '');
+        chip.textContent = `${s.label} · ${Math.round(s.quality)}`;
+        chip.title = 'Click to compare / restore';
+        chip.addEventListener('click', ()=>{
+          state._activeSnap = s.id;
+          openSnapshotCompare(s.id);
+          renderTimeline();
+        });
+        tl.appendChild(chip);
+      }
+
+      if(items.length===0){
+        const msg = document.createElement('div');
+        msg.className = 'tiny';
+        msg.textContent = 'No snapshots yet. Hit Snapshot to save an iteration.';
+        tl.appendChild(msg);
+      }
+    }
+
+    function renderViewTransform(){
+      const { zoom, panX, panY } = state.view;
+      $('#stage').style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      $('#gridbg').style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      $('#zoomLabel').textContent = fmtPct(zoom);
+    }
+
+    // ---------- Find / mutate ----------
+    function findFrame(frameId){
+      return state.frames.find(f=>f.id===frameId);
+    }
+
+    function findComp(frameId, compId){
+      const f = findFrame(frameId);
+      if(!f) return null;
+      return f.comps.find(c=>c.id===compId);
+    }
+
+    function removeSelected(){
+      const sel = state.selected;
+      if(!sel) return;
+      if(sel.type==='comp'){
+        const f = findFrame(sel.frameId);
+        if(!f) return;
+        f.comps = f.comps.filter(c=>c.id!==sel.id);
+        state.selected = null;
+        toast('Component deleted');
+        render();
+        persist();
+      }else if(sel.type==='frame'){
+        state.frames = state.frames.filter(fr=>fr.id!==sel.id);
+        state.selected = null;
+        toast('Frame deleted');
+        render();
+        persist();
+      }
+    }
+
+    function duplicateSelected(){
+      const sel = state.selected;
+      if(!sel || sel.type!=='comp') return;
+      const f = findFrame(sel.frameId);
+      const c = findComp(sel.frameId, sel.id);
+      if(!f || !c) return;
+      const copy = deepClone(c);
+      copy.id = uid('comp');
+      copy.orderKey = Date.now() + Math.random();
+      copy.title = c.title + ' (copy)';
+      f.comps.push(copy);
+      state.selected = { type:'comp', frameId: f.id, id: copy.id };
+      toast('Duplicated');
+      render();
+      persist();
+    }
+
+    // ---------- Generate ----------
+    function generateScreens(){
+      const meta = normalizeBrief(state.brief);
+      const plan = craftScreenPlan(meta);
+
+      // base placement grid
+      const startX = 80, startY = 80;
+      const gapX = 330, gapY = 640;
+      const cols = (plan.length<=3) ? plan.length : 3;
+
+      const frames = [];
+      plan.forEach((s, idx)=>{
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = startX + col*gapX;
+        const y = startY + row*gapY;
+        const f = generateFrame(x,y, `${s.name}`);
+        f.comps = planComponentsForScreen(s.role, meta);
+
+        // mode effects
+        if(state.mode==='critique'){
+          // add critique notes with lower confidence
+          f.comps.unshift({
+            id: uid('comp'),
+            kind:'note',
+            title:'Critique',
+            body: critiqueText(meta, s.role),
+            pri:'P1',
+            conf: clamp(Math.round(lerp(70, 35, state.knobs.risk/100)), 10, 95),
+            orderKey: Date.now() - 9999 + Math.random()
+          });
+        }
+
+        if(state.mode==='polish'){
+          // add polish CTA
+          f.comps.push({
+            id: uid('comp'),
+            kind:'cta',
+            title:'Polish pass',
+            body: polishText(meta, s.role),
+            pri:'P0',
+            conf: clamp(Math.round(lerp(75, 92, state.knobs.clarity/100)), 10, 99),
+            orderKey: Date.now() + 9999 + Math.random()
+          });
+        }
+
+        frames.push(f);
+      });
+
+      state.frames = frames;
+      state.selected = null;
+      toast(`Generated ${frames.length} screens`);
+      render();
+      persist();
+    }
+
+    function critiqueText(meta, role){
+      const { clarity, delight, density } = state.knobs;
+      const issues = [];
+
+      if(clarity < 45) issues.push('Naming is ambiguous; add clearer labels and primary action.');
+      if(density > 75) issues.push('Too dense; introduce spacing, grouping, and progressive disclosure.');
+      if(density < 25) issues.push('Feels sparse; add helpful context and next-step suggestions.');
+      if(delight > 80) issues.push('Playfulness might distract; ensure it supports the goal.');
+
+      if(issues.length===0) issues.push('Looks solid. Consider tightening hierarchy and reducing secondary emphasis.');
+
+      const angle = (role==='analytics') ? 'Focus on interpretability: labels, baselines, and confidence.'
+        : (role==='overview') ? 'Make the first screen decisive: one clear next step.'
+        : (role==='preferences') ? 'Settings should be boring: defaults, safe toggles, and explanations.'
+        : 'Reduce friction and increase perceived momentum.';
+
+      return `${angle} Audience: ${meta.audience}. ${issues[0]}`;
+    }
+
+    function polishText(meta, role){
+      const { delight, clarity, risk } = state.knobs;
+      const a = (delight>65) ? 'Add a gentle micro-reward after the main action.' : 'Tighten copy and remove decorative elements.';
+      const b = (clarity>70) ? 'Clarify states: empty, loading, error, success.' : 'Introduce stronger typographic hierarchy.';
+      const c = (risk>70) ? 'Gate the experimental bit behind a toggle and explain it.' : 'Use familiar patterns to reduce cognitive load.';
+      return `Polish: ${a} ${b} ${c} (role: ${role}, topic: ${meta.topic}).`;
+    }
+
+    // ---------- Auto-layout ----------
+    function autoLayout(){
+      const pad = 12;
+      for(const f of state.frames){
+        let y = 0;
+        const sorted = f.comps.sort((a,b)=>a.orderKey - b.orderKey);
+        for(const c of sorted){
+          // just adjust orderKey to preserve current sort but bring to neat spacing
+          c.orderKey = Date.now() + y + Math.random();
+          y += pad;
+        }
+      }
+      toast('Auto-layout applied');
+      render();
+      persist();
+    }
+
+    // ---------- Snapshots & compare ----------
+    function snapshot(){
+      const snap = {
+        id: uid('snap'),
+        ts: Date.now(),
+        label: nowLabel(),
+        quality: qualityScore(),
+        data: exportState(true)
+      };
+      state.snapshots.unshift(snap);
+      state.snapshots = state.snapshots.slice(0, 30);
+      toast('Snapshot saved');
+      render();
+      persist();
+    }
+
+    function openSnapshotCompare(id){
+      const snap = state.snapshots.find(s=>s.id===id);
+      if(!snap) return;
+
+      const current = exportState(true);
+      const diff = diffSummary(snap.data, current);
+
+      const html = `
+        <div class="row" style="justify-content:space-between; align-items:center; margin-bottom:10px">
+          <div>
+            <div class="tiny">Snapshot</div>
+            <div class="mono" style="font-size:13px">${safeText(snap.label)} · Quality ${Math.round(snap.quality)}</div>
+          </div>
+          <div class="row">
+            <button class="btn" id="btnRestore"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent1))"></span><span>Restore</span></button>
+            <button class="btn" id="btnClose"><span class="dot"></span><span>Close</span></button>
+          </div>
+        </div>
+        <div class="tiny" style="margin-bottom:8px">Diff summary</div>
+        <pre>${safeText(diff)}</pre>
+        <div class="tiny" style="margin-top:10px">A snapshot stores your brief, knobs, tokens, frames, and component data.</div>
+      `;
+
+      openModal('Snapshot Compare', html);
+      setTimeout(()=>{
+        $('#btnRestore')?.addEventListener('click', ()=>{
+          importState(snap.data);
+          closeModal();
+          toast('Restored snapshot');
+        });
+        $('#btnClose')?.addEventListener('click', ()=>closeModal());
+      }, 0);
+    }
+
+    function diffSummary(a,b){
+      const lines = [];
+      if(a.mode !== b.mode) lines.push(`mode: ${a.mode} -> ${b.mode}`);
+      if(a.brief !== b.brief) lines.push(`brief: ${a.brief.length} chars -> ${b.brief.length} chars`);
+      const ak=a.knobs, bk=b.knobs;
+      for(const k of ['clarity','delight','density','risk']){
+        if(ak[k]!==bk[k]) lines.push(`knob.${k}: ${ak[k]} -> ${bk[k]}`);
+      }
+      const at=a.tokens, bt=b.tokens;
+      for(const k of ['accent','accentMode','radius','type','elev']){
+        if(String(at[k])!==String(bt[k])) lines.push(`token.${k}: ${at[k]} -> ${bt[k]}`);
+      }
+      if(a.frames.length!==b.frames.length) lines.push(`frames: ${a.frames.length} -> ${b.frames.length}`);
+      const compCount = x => x.frames.reduce((n,f)=>n+f.comps.length,0);
+      const ca=compCount(a), cb=compCount(b);
+      if(ca!==cb) lines.push(`components: ${ca} -> ${cb}`);
+
+      if(lines.length===0) return 'No differences.';
+      return lines.join('\n');
+    }
+
+    // ---------- Export/Import/Share ----------
+    function exportState(minimal=false){
+      const out = {
+        mode: state.mode,
+        brief: state.brief,
+        knobs: deepClone(state.knobs),
+        tokens: deepClone(state.tokens),
+        view: minimal ? { zoom: 1, panX: 40, panY: 40 } : deepClone(state.view),
+        nextId: state.nextId,
+        frames: deepClone(state.frames)
+      };
+      return out;
+    }
+
+    function exportToText(){
+      const payload = exportState(false);
+      return JSON.stringify(payload, null, 2);
+    }
+
+    function importState(obj){
+      if(!obj || !obj.frames) throw new Error('Invalid state');
+      state.mode = obj.mode || 'concept';
+      state.brief = obj.brief || '';
+      state.knobs = { ...state.knobs, ...(obj.knobs||{}) };
+      state.tokens = { ...state.tokens, ...(obj.tokens||{}) };
+      state.view = { ...state.view, ...(obj.view||{}) };
+      state.nextId = obj.nextId || 1;
+      state.frames = obj.frames || [];
+      state.selected = null;
+
+      // ensure sane bounds
+      state.tokens.radius = clamp(Number(state.tokens.radius)||18, 8, 40);
+      state.tokens.type = clamp(Number(state.tokens.type)||1.0, 0.85, 1.25);
+      state.tokens.elev = clamp(Number(state.tokens.elev)||0.55, 0.2, 0.9);
+
+      // update inputs
+      syncInputs();
+      render();
+      persist();
+    }
+
+    function openExportDialog(){
+      const pre = document.createElement('pre');
+      pre.textContent = exportToText();
+      const wrap = document.createElement('div');
+      wrap.appendChild(pre);
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.style.marginTop = '10px';
+      row.innerHTML = `
+        <button class="btn" id="copyState"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent1))"></span><span>Copy</span></button>
+        <button class="btn" id="downloadState"><span class="dot" style="background:linear-gradient(135deg,var(--accent4),var(--accent2))"></span><span>Download</span></button>
+      `;
+      wrap.appendChild(row);
+      openModal('Export State', wrap);
+
+      setTimeout(()=>{
+        $('#copyState')?.addEventListener('click', async ()=>{
+          await navigator.clipboard.writeText(exportToText());
+          toast('Copied');
+        });
+        $('#downloadState')?.addEventListener('click', ()=>{
+          const blob = new Blob([exportToText()], {type:'application/json'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'claude-design-sprint-state.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('Downloaded');
+        });
+      }, 0);
+    }
+
+    function openImportDialog(){
+      const html = `
+        <div class="tiny" style="margin-bottom:10px">Paste a previously exported JSON state.</div>
+        <textarea id="importText" style="min-height:220px" placeholder='{ "mode": "concept", ... }'></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnDoImport"><span class="dot" style="background:linear-gradient(135deg,var(--accent2),var(--accent1))"></span><span>Import</span></button>
+          <button class="btn" id="btnCancelImport"><span class="dot"></span><span>Cancel</span></button>
+        </div>
+      `;
+      openModal('Import State', html);
+      setTimeout(()=>{
+        $('#btnCancelImport')?.addEventListener('click', closeModal);
+        $('#btnDoImport')?.addEventListener('click', ()=>{
+          try{
+            const txt = $('#importText').value.trim();
+            const obj = JSON.parse(txt);
+            importState(obj);
+            closeModal();
+            toast('Imported');
+          }catch(err){
+            toast('Import failed: invalid JSON');
+          }
+        });
+      }, 0);
+    }
+
+    async function copyShareLink(){
+      const payload = exportState(true);
+      const hash = objToHash(payload);
+      const url = location.origin + location.pathname + hash;
+      await navigator.clipboard.writeText(url);
+      toast('Share link copied');
+    }
+
+    function loadFromHashIfAny(){
+      const obj = hashToObj();
+      if(obj){
+        try{
+          importState(obj);
+          toast('Loaded state from link');
+          // do not persist immediately; importState handles persist
+        }catch(err){
+          // ignore
+        }
+      }
+    }
+
+    // ---------- Persistence ----------
+    function persist(){
+      try{
+        const payload = {
+          version: 1,
+          savedAt: Date.now(),
+          state: exportState(false),
+          snapshots: state.snapshots
+        };
+        localStorage.setItem('cdss_v1', JSON.stringify(payload));
+      }catch(err){
+        // ignore
+      }
+    }
+
+    function restore(){
+      try{
+        const raw = localStorage.getItem('cdss_v1');
+        if(!raw) return;
+        const payload = JSON.parse(raw);
+        if(payload && payload.state){
+          importState(payload.state);
+          state.snapshots = payload.snapshots || [];
+          render();
+        }
+      }catch(err){
+        // ignore
+      }
+    }
+
+    function resetAll(){
+      localStorage.removeItem('cdss_v1');
+      location.hash = '';
+      Object.assign(state, {
+        mode:'concept',
+        brief:'',
+        knobs:{ clarity:70, delight:55, density:45, risk:40 },
+        tokens:{ accent:'#7c5cff', accentMode:'duo', radius:18, type:1.00, elev:0.55 },
+        view:{ zoom: 1, panX: 40, panY: 40 },
+        nextId: 1,
+        selected:null,
+        frames: [],
+        snapshots: []
+      });
+      syncInputs();
+      render();
+      toast('Reset');
+    }
+
+    // ---------- Interactions: canvas pan/zoom ----------
+    const canvas = $('#viewport');
+
+    let panning = false;
+    let dragStart = null;
+
+    canvas.addEventListener('pointerdown', (e)=>{
+      if(e.button !== 0) return;
+      // if clicking on component handle, frame, etc., those handlers will stop propagation
+      panning = true;
+      dragStart = { x: e.clientX, y: e.clientY, panX: state.view.panX, panY: state.view.panY };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e)=>{
+      if(!panning || !dragStart) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      state.view.panX = dragStart.panX + dx;
+      state.view.panY = dragStart.panY + dy;
+      renderViewTransform();
+    });
+
+    canvas.addEventListener('pointerup', (e)=>{
+      panning = false;
+      dragStart = null;
+      persist();
+    });
+
+    canvas.addEventListener('wheel', (e)=>{
+      e.preventDefault();
+      const dir = Math.sign(e.deltaY);
+      const factor = (dir>0) ? 0.92 : 1.08;
+      const old = state.view.zoom;
+      const next = clamp(old * factor, 0.5, 2.2);
+
+      // zoom around cursor: adjust pan
+      const rect = canvas.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+
+      const beforeX = (cx - state.view.panX) / old;
+      const beforeY = (cy - state.view.panY) / old;
+
+      state.view.zoom = next;
+
+      const afterX = beforeX * next + state.view.panX;
+      const afterY = beforeY * next + state.view.panY;
+
+      state.view.panX += cx - afterX;
+      state.view.panY += cy - afterY;
+
+      renderViewTransform();
+      persist();
+    }, {passive:false});
+
+    function zoomBy(delta){
+      state.view.zoom = clamp(state.view.zoom + delta, 0.5, 2.2);
+      renderViewTransform();
+      persist();
+    }
+
+    // ---------- Drag frames ----------
+    function setupStageDelegation(){
+      const stage = $('#stage');
+
+      let drag = null;
+      let reorder = null;
+
+      stage.addEventListener('pointerdown', (e)=>{
+        const compEl = e.target.closest('.comp');
+        const handle = e.target.closest('.handle');
+        const frameEl = e.target.closest('.frame');
+
+        if(handle && compEl){
+          e.stopPropagation();
+          const frameId = compEl.dataset.frame;
+          const compId = compEl.dataset.id;
+          reorder = { frameId, compId, y0: e.clientY };
+          stage.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        if(compEl){
+          e.stopPropagation();
+          const frameId = compEl.dataset.frame;
+          const compId = compEl.dataset.id;
+          state.selected = { type:'comp', frameId, id: compId };
+          render();
+          persist();
+          return;
+        }
+
+        if(frameEl){
+          e.stopPropagation();
+          const id = frameEl.dataset.id;
+          const f = findFrame(id);
+          if(!f) return;
+          state.selected = { type:'frame', id };
+          drag = { id, x0: e.clientX, y0: e.clientY, fx: f.x, fy: f.y };
+          stage.setPointerCapture(e.pointerId);
+          render();
+          persist();
+          return;
+        }
+
+        // clicking empty stage clears selection
+        state.selected = null;
+        render();
+        persist();
+      });
+
+      stage.addEventListener('pointermove', (e)=>{
+        if(drag){
+          const f = findFrame(drag.id);
+          if(!f) return;
+          const dx = (e.clientX - drag.x0) / state.view.zoom;
+          const dy = (e.clientY - drag.y0) / state.view.zoom;
+          f.x = drag.fx + dx;
+          f.y = drag.fy + dy;
+          renderFrames();
+          return;
+        }
+        if(reorder){
+          const f = findFrame(reorder.frameId);
+          const c = findComp(reorder.frameId, reorder.compId);
+          if(!f || !c) return;
+          const dy = e.clientY - reorder.y0;
+          // convert dy to orderKey nudge
+          c.orderKey += dy * 5;
+          reorder.y0 = e.clientY;
+          renderFrames();
+          return;
+        }
+      });
+
+      stage.addEventListener('pointerup', (e)=>{
+        if(drag){
+          drag = null;
+          persist();
+        }
+        if(reorder){
+          reorder = null;
+          persist();
+        }
+      });
+    }
+
+    // ---------- Inspector bindings ----------
+    function bindInspector(){
+      $('#btnCloseInspector').addEventListener('click', ()=>{
+        state.selected = null;
+        render();
+        persist();
+      });
+
+      $('#insTitle').addEventListener('input', (e)=>{
+        const sel = state.selected;
+        if(!sel || sel.type!=='comp') return;
+        const c = findComp(sel.frameId, sel.id);
+        if(!c) return;
+        c.title = e.target.value;
+        renderFrames();
+        persist();
+      });
+
+      $('#insBody').addEventListener('input', (e)=>{
+        const sel = state.selected;
+        if(!sel || sel.type!=='comp') return;
+        const c = findComp(sel.frameId, sel.id);
+        if(!c) return;
+        c.body = e.target.value;
+        renderFrames();
+        persist();
+      });
+
+      $('#insKind').addEventListener('change', (e)=>{
+        const sel = state.selected;
+        if(!sel || sel.type!=='comp') return;
+        const c = findComp(sel.frameId, sel.id);
+        if(!c) return;
+        c.kind = e.target.value;
+        render();
+        persist();
+      });
+
+      $('#insPri').addEventListener('change', (e)=>{
+        const sel = state.selected;
+        if(!sel || sel.type!=='comp') return;
+        const c = findComp(sel.frameId, sel.id);
+        if(!c) return;
+        c.pri = e.target.value;
+        renderFrames();
+        persist();
+      });
+
+      $('#insConf').addEventListener('input', (e)=>{
+        const sel = state.selected;
+        if(!sel || sel.type!=='comp') return;
+        const c = findComp(sel.frameId, sel.id);
+        if(!c) return;
+        c.conf = clamp(Number(e.target.value)||0, 0, 100);
+        renderFrames();
+        persist();
+      });
+
+      $('#btnDelete').addEventListener('click', removeSelected);
+      $('#btnDuplicate').addEventListener('click', duplicateSelected);
+    }
+
+    // ---------- Controls ----------
+    function syncInputs(){
+      $('#brief').value = state.brief;
+      $('#sClarity').value = state.knobs.clarity;
+      $('#sDelight').value = state.knobs.delight;
+      $('#sDensity').value = state.knobs.density;
+      $('#sRisk').value = state.knobs.risk;
+
+      $('#tAccent').value = state.tokens.accent;
+      $('#tAccentMode').value = state.tokens.accentMode;
+      $('#tRadius').value = state.tokens.radius;
+      $('#tType').value = state.tokens.type;
+      $('#tElev').value = state.tokens.elev;
+
+      renderLeftMeta();
+      applyTokens();
+    }
+
+    function bindControls(){
+      $('#brief').addEventListener('input', (e)=>{
+        state.brief = e.target.value;
+        renderLeftMeta();
+        persist();
+      });
+
+      $('#sClarity').addEventListener('input', (e)=>{ state.knobs.clarity = Number(e.target.value); render(); persist(); });
+      $('#sDelight').addEventListener('input', (e)=>{ state.knobs.delight = Number(e.target.value); render(); persist(); });
+      $('#sDensity').addEventListener('input', (e)=>{ state.knobs.density = Number(e.target.value); render(); persist(); });
+      $('#sRisk').addEventListener('input', (e)=>{ state.knobs.risk = Number(e.target.value); render(); persist(); });
+
+      $('#tAccent').addEventListener('input', (e)=>{ state.tokens.accent = e.target.value; render(); persist(); });
+      $('#tAccentMode').addEventListener('change', (e)=>{ state.tokens.accentMode = e.target.value; render(); persist(); });
+      $('#tRadius').addEventListener('input', (e)=>{ state.tokens.radius = clamp(Number(e.target.value)||18, 8, 40); render(); persist(); });
+      $('#tType').addEventListener('input', (e)=>{ state.tokens.type = clamp(Number(e.target.value)||1, 0.85, 1.25); render(); persist(); });
+      $('#tElev').addEventListener('input', (e)=>{ state.tokens.elev = clamp(Number(e.target.value)||0.55, 0.2, 0.9); render(); persist(); });
+
+      $('#btnGenerate').addEventListener('click', generateScreens);
+      $('#btnSnapshot').addEventListener('click', snapshot);
+      $('#btnAutoLayout').addEventListener('click', autoLayout);
+
+      $('#btnExport').addEventListener('click', openExportDialog);
+      $('#btnImport').addEventListener('click', openImportDialog);
+      $('#btnReset').addEventListener('click', ()=>{
+        openModal('Reset', `
+          <div class="tiny" style="margin-bottom:10px">This clears local storage and removes the share hash.</div>
+          <div class="row">
+            <button class="btn danger" id="doReset"><span class="dot" style="background:linear-gradient(135deg,var(--accent3),var(--accent1))"></span><span>Reset now</span></button>
+            <button class="btn" id="cancelReset"><span class="dot"></span><span>Cancel</span></button>
+          </div>
+        `);
+        setTimeout(()=>{
+          $('#cancelReset')?.addEventListener('click', closeModal);
+          $('#doReset')?.addEventListener('click', ()=>{ closeModal(); resetAll(); });
+        }, 0);
+      });
+
+      $('#btnShare').addEventListener('click', async ()=>{
+        try{ await copyShareLink(); }catch(err){ toast('Clipboard not available'); }
+      });
+
+      $('#btnHelp').addEventListener('click', ()=>{
+        openModal('Help', `
+          <div class="tiny" style="margin-bottom:10px">This is an offline design-sprint simulator inspired by Claude Design. It does not call any AI APIs; it uses a lightweight synthetic generator so the UI is interactive everywhere.</div>
+          <div class="row" style="margin-bottom:10px">
+            <div class="field" style="flex:1">
+              <div class="k">How to use</div>
+              <div class="v" style="white-space:normal; line-height:1.35">
+                1) Write a brief. 2) Adjust the knobs. 3) Generate screens. 4) Click any component to edit it. 5) Snapshot iterations and compare.
+              </div>
+            </div>
+          </div>
+          <div class="tiny" style="margin-bottom:8px">Canvas controls</div>
+          <pre>Pan: drag empty canvas\nZoom: mouse wheel (or +/- buttons)\nMove frames: drag frame header area\nReorder within frame: drag the small handle</pre>
+          <div class="tiny" style="margin-top:10px">Keyboard shortcuts: <span class="kbd">G</span> generate, <span class="kbd">S</span> snapshot, <span class="kbd">Del</span> delete selection, <span class="kbd">/</span> focus brief.</div>
+        `);
+      });
+
+      $('#modalClose').addEventListener('click', closeModal);
+      $('#modal').addEventListener('click', (e)=>{ if(e.target.id==='modal') closeModal(); });
+
+      // modes
+      $$('#right .seg button[data-mode]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          state.mode = b.dataset.mode;
+          render();
+          persist();
+        });
+      });
+
+      // zoom
+      $('#zoomIn').addEventListener('click', ()=>zoomBy(0.12));
+      $('#zoomOut').addEventListener('click', ()=>zoomBy(-0.12));
+      $('#zoomReset').addEventListener('click', ()=>{ state.view.zoom = 1; state.view.panX = 40; state.view.panY = 40; renderViewTransform(); persist(); });
+
+      // add component
+      $('#btnAdd').addEventListener('click', ()=>{
+        if(state.frames.length===0){ toast('Generate screens first'); return; }
+        const targetFrame = state.selected && state.selected.type==='frame' ? findFrame(state.selected.id) : state.frames[0];
+        if(!targetFrame) return;
+        const meta = normalizeBrief(state.brief);
+        const kind = ['hero','list','chart','form','cta','note'][Math.floor(Math.random()*6)];
+        const c = generateComponent(kind, meta);
+        c.title = c.title + ' (new)';
+        targetFrame.comps.push(c);
+        state.selected = { type:'comp', frameId: targetFrame.id, id: c.id };
+        toast('Added component');
+        render();
+        persist();
+      });
+
+      // keyboard shortcuts
+      window.addEventListener('keydown', (e)=>{
+        if(e.key === 'Escape'){
+          closeModal();
+          state.selected = null;
+          render();
+          persist();
+        }
+
+        if(e.key === 'Delete'){
+          removeSelected();
+        }
+
+        if(e.key.toLowerCase() === 'g' && !isTyping()){
+          generateScreens();
+        }
+
+        if(e.key.toLowerCase() === 's' && !isTyping()){
+          snapshot();
+        }
+
+        if(e.key === '/' && !isTyping()){
+          e.preventDefault();
+          $('#brief').focus();
+        }
+      });
+    }
+
+    function isTyping(){
+      const el = document.activeElement;
+      if(!el) return false;
+      const t = el.tagName.toLowerCase();
+      return (t==='input' || t==='textarea' || el.isContentEditable);
+    }
+
+    // ---------- Boot ----------
+    function boot(){
+      // default sample brief to make the demo immediately useful
+      state.brief = 'A calm, minimal habit tracker for busy parents. It should feel quick and encouraging. Include a streak view, gentle reminders, and an insights screen.';
+      syncInputs();
+
+      restore();
+      loadFromHashIfAny();
+
+      setupStageDelegation();
+      bindInspector();
+      bindControls();
+
+      // initial render
+      render();
+      // generate first screens if empty
+      if(state.frames.length===0){
+        generateScreens();
+        snapshot();
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>
